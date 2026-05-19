@@ -1,0 +1,25 @@
+import xml.etree.ElementTree as ET
+import requests
+
+OPENAI_API_KEY = "ключ"
+
+with open("Aventis.txt", "r", encoding="utf-8") as f:
+    prom_url = f.read().strip()
+
+response = requests.get(prom_url)
+response.encoding = 'utf-8'
+root = ET.fromstring(response.content)
+
+for offer in root.findall(".//offer")[:20]:
+    name_element = offer.find("name")
+    if name_element is not None:
+        old_name = name_element.text
+        headers = {"Authorization": f"Bearer {OPENAI_API_KEY}", "Content-Type": "application/json"}
+        data = {"model": "gpt-4o-mini", "messages": [{"role": "user", "content": f"Перепиши назву товару для магазину, щоб вона була унікальною та привабливою. Напиши ТІЛЬКИ нову назву. Стара назва: {old_name}"}]}
+        try:
+            res = requests.post("https://api.openai.com/v1/chat/completions", headers=headers, json=data)
+            name_element.text = res.json()['choices'][0]['message']['content'].strip()
+        except: pass
+
+tree = ET.ElementTree(root)
+tree.write("aventis_unique.xml", encoding="utf-8", xml_declaration=True)
